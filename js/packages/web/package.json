@@ -65,7 +65,7 @@
     "i": "npm i --legaccy-peer-deps --force",
     "install": "npm i --legaccy-peer-deps --force",
     "prestart": "npm-link-shared ../common/node_modules/ . react",
-    "start": "nodemon",
+    "start": "cross-env NODE_ENV=production node dist/server.js",
     "start2": "npm-link-shared ../common/node_modules/ . react && next dev",
     "build": "next build && tsc --project tsconfig.server.json",
     "export": "next export -o ../../build/web",
