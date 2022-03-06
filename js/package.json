@@ -37,21 +37,11 @@
   "resolutions": {
     "@types/react": "^17.0.16"
   },
-  "husky": {
-    "hooks": {
-      "pre-commit": "lint-staged"
-    }
-  },
   "prettier": {
     "arrowParens": "avoid",
     "semi": true,
     "singleQuote": true,
     "trailingComma": "all"
-  },
-  "commitlint": {
-    "extends": [
-      "@commitlint/config-conventional"
-    ]
   },
   "dependencies": {
     "cross-env": "^7.0.3",
