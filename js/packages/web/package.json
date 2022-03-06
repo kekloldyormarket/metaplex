@@ -62,8 +62,7 @@
     "timeago.js": "^4.0.2"
   },
   "scripts": {
-    "i": "npm i --legacy-peer-deps --force",
-    "install": "npm i --legacy-peer-deps --force",
+
     "prestart": "npm-link-shared ../common/node_modules/ . react",
     "start": "cross-env NODE_ENV=production node dist/server.js",
     "start2": "npm-link-shared ../common/node_modules/ . react && next dev",

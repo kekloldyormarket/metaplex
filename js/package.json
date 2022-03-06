@@ -11,7 +11,6 @@
     "node": "16.14.0"
   },
   "scripts": {
-    "install": "npm i --legacy-peer-deps --force ; npm install packages/**/ --legacy-peer-deps --force ",
     "bootstrap": "lerna link && lerna bootstrap",
     "build": "lerna run build --scope web --scope @oyster/common",
     "start:prod": "cd packages/web && yarn run start:prod",
