@@ -62,6 +62,8 @@
     "timeago.js": "^4.0.2"
   },
   "scripts": {
+    "i": "npm i --legaccy-peer-deps --force",
+    "install": "npm i --legaccy-peer-deps --force",
     "prestart": "npm-link-shared ../common/node_modules/ . react",
     "start": "nodemon",
     "start2": "npm-link-shared ../common/node_modules/ . react && next dev",
