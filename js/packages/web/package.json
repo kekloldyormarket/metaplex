@@ -68,7 +68,7 @@
     "start2": "npm-link-shared ../common/node_modules/ . react && next dev",
     "build": "next build && tsc --project tsconfig.server.json",
     "export": "next export -o ../../build/web",
-    "start:prod": "cross-env NODE_ENV=production node dist/server.js",
+    "start:prod": "cross-env PORT=8080 NODE_ENV=production node dist/server.js",
     "test": "jest --passWithNoTests",
     "deploy:s3": "yarn export && aws s3 sync ../../build/web",
     "deploy:ar": "yarn export && arweave deploy-dir  ../../build/web --key-file ",
