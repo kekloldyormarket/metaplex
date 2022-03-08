@@ -7,13 +7,13 @@ const http_1 = require("http");
 const url_1 = require("url");
 const fs_1 = __importDefault(require("fs"));
 const next_1 = __importDefault(require("next"));
-let port = parseInt(process.env.PORT || '3000', 10);
+let port = 8080
 const production = process.env.NODE_ENV === 'production';
 const dev = !production;
 const app = (0, next_1.default)({ dev });
 const handle = app.getRequestHandler();
 if (production) {
-    port = 3000;
+    port = 8080;
 }
 app.prepare().then(() => {
     (0, http_1.createServer)((req, res) => {

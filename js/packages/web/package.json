@@ -62,9 +62,8 @@
     "timeago.js": "^4.0.2"
   },
   "scripts": {
-
     "prestart": "npm-link-shared ../common/node_modules/ . react",
-    "start": "cross-env NODE_ENV=production node dist/server.js",
+    "start": "yarn prestart && cross-env NODE_ENV=production node dist/server.js",
     "start2": "npm-link-shared ../common/node_modules/ . react && next dev",
     "build": "next build && tsc --project tsconfig.server.json",
     "export": "next export -o ../../build/web",

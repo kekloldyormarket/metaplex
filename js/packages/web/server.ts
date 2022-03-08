@@ -3,14 +3,14 @@ import { parse } from 'url';
 import fs from 'fs';
 import next from 'next';
 
-let port = parseInt(process.env.PORT || '3000', 10);
+let port = 8080
 const production = process.env.NODE_ENV === 'production';
 const dev = !production;
 const app = next({ dev });
 const handle = app.getRequestHandler();
 
 if (production) {
-  port = 3000;
+  port = 8080;
 }
 
 app.prepare().then(() => {
