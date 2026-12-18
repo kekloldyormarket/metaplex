@@ -1,20 +1,18 @@
-import { ConnectButton } from '@oyster/common';
 import { ButtonProps } from 'antd';
 import React from 'react';
 import { LABELS } from '../../constants';
 import { InstructionsModal } from '../InstructionsModal';
+import { WalletMultiButton } from '@oyster/common';
 
 interface HowToBuyModalProps {
   onClick?: () => void;
   buttonType?: ButtonProps['type'];
 }
 
-export const HowToBuyModal: React.FC<HowToBuyModalProps> = ({
-  onClick,
-  buttonType,
-}) => {
+export const HowToBuyModal: React.FC<HowToBuyModalProps> = ({ onClick, buttonType }) => {
   return (
     <InstructionsModal
+      buttonClassName="!p-0"
       buttonType={buttonType}
       buttonText="How to Buy"
       modalTitle={`Buying NFTs on ${LABELS.STORE_NAME}`}
@@ -33,7 +31,7 @@ export const HowToBuyModal: React.FC<HowToBuyModalProps> = ({
           title: `Connect your wallet to ${LABELS.STORE_NAME}.`,
           imgSrc: '/modals/how-to-buy-3.jpg',
           description: `To connect your wallet, tap “Connect Wallet” here on the site. Select the Phantom option, and your wallet will connect. After that, you can start bidding on NFTs.`,
-          endElement: <ConnectButton />,
+          endElement: <WalletMultiButton />,
         },
       ]}
       onClick={onClick}

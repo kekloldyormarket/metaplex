@@ -16,21 +16,18 @@ import {
   processMetaplexAccounts,
   VAULT_ID,
   processVaultData,
+  getTwitterHandle,
+  useConnectionConfig,
+  useStore,
+  programIds,
 } from '@oyster/common';
 import { actions } from '@metaplex/js';
 import { PublicKey } from '@solana/web3.js';
 import { AuctionViewItem } from '@oyster/common/dist/lib/models/metaplex/index';
 import { Link } from 'react-router-dom';
-import { useWallet } from '@solana/wallet-adapter-react';
-import {
-  Button,
-  Carousel,
-  List,
-  Skeleton,
-  Spin,
-  Tooltip,
-  notification,
-} from 'antd';
+import { useWallet } from '@oyster/common';
+import { Button, Carousel, Skeleton, Spin, Tooltip, notification } from 'antd';
+import Bugsnag from '@bugsnag/browser';
 import React, { useEffect, useMemo, useState } from 'react';
 import { useParams } from 'react-router-dom';
 import { ArtContent } from '../../components/ArtContent';
@@ -46,28 +43,19 @@ import {
   useExtendedArt,
   useWinningBidsForAuction,
 } from '../../hooks';
-import { ArtType } from '../../types';
+import { Artist, ArtType } from '../../types';
 import useWindowDimensions from '../../utils/layout';
 import { Card } from 'antd';
 import BidLine from './BidLine';
+import { useAnalytics } from '../../contexts';
+import AuctionAlertSetup from '../../components/AuctionAlertSetupCard';
+import { BlockchainEnvironment } from '@notifi-network/notifi-react-hooks';
 
-export const AuctionItem = ({
-  item,
-  active,
-}: {
-  item: AuctionViewItem;
-  active?: boolean;
-}) => {
+export const AuctionItem = ({ item, active }: { item: AuctionViewItem; active?: boolean }) => {
   const id = item.metadata.pubkey;
 
   return (
-    <ArtContent
-      pubkey={id}
-      active={active}
-      allowMeshRender={true}
-      backdrop="dark"
-      square={false}
-    />
+    <ArtContent pubkey={id} active={active} allowMeshRender={true} backdrop="dark" square={false} />
   );
 };
 
@@ -85,6 +73,22 @@ export const AuctionView = () => {
   const art = useArt(auction?.thumbnail?.metadata?.pubkey);
   const { ref, data } = useExtendedArt(auction?.thumbnail?.metadata?.pubkey);
   const creators = useCreators(auction);
+  const connectionConfig = useConnectionConfig();
+  const { storefront } = useStore();
+  const location = window === undefined ? undefined : window.location.href;
+
+  const adapter = async (message: Uint8Array) => {
+    if (!wallet.signMessage) {
+      return new Uint8Array();
+    }
+
+    const signed = await wallet.signMessage(message);
+    // Sollet Adapter signMessage returns Uint8Array
+    if (signed instanceof Uint8Array) {
+      return signed;
+    }
+  };
+
   const wallet = useWallet();
   let edition = '';
   if (art.type === ArtType.NFT) {
@@ -115,7 +119,7 @@ export const AuctionView = () => {
       {
         programId: VAULT_ID,
         processAccount: processVaultData,
-      },
+      }
     );
   }, [connection]);
 
@@ -141,13 +145,7 @@ export const AuctionView = () => {
       return null;
     }
 
-    return (
-      <AuctionItem
-        key={item.metadata.pubkey}
-        item={item}
-        active={index === currentIndex}
-      />
-    );
+    return <AuctionItem key={item.metadata.pubkey} item={item} active={index === currentIndex} />;
   });
 
   const getArt = (className: string) => (
@@ -155,7 +153,7 @@ export const AuctionView = () => {
       <Carousel
         className="metaplex-margin-bottom-8"
         autoplay={false}
-        afterChange={index => setCurrentIndex(index)}
+        afterChange={(index) => setCurrentIndex(index)}
       >
         {items}
       </Carousel>
@@ -197,9 +195,7 @@ export const AuctionView = () => {
 
       <div className="item-page-right">
         <div className="title-row">
-          <h1 className="text-3xl">
-            {art.title || <Skeleton paragraph={{ rows: 0 }} />}
-          </h1>
+          <h1 className="text-3xl">{art.title || <Skeleton paragraph={{ rows: 0 }} />}</h1>
           <ViewOn art={art} />
         </div>
 
@@ -217,13 +213,9 @@ export const AuctionView = () => {
         <div className="info-outer-wrapper">
           <div className="info-items-wrapper">
             <div className="info-item-wrapper">
-              <span className="item-title">
-                {creators.length > 1 ? 'Creators' : 'Creator'}
-              </span>
-              {creators.map(creator => (
-                <span className="info-address" key={creator.address}>
-                  {shortenAddress(creator.address || '')}
-                </span>
+              <span className="item-title">{creators.length > 1 ? 'Creators' : 'Creator'}</span>
+              {creators.map((creator) => (
+                <CreatorItem key={creator.address} connection={connection} creator={creator} />
               ))}
             </div>
             <div className="info-item-wrapper">
@@ -239,21 +231,13 @@ export const AuctionView = () => {
             <div className="info-item-wrapper">
               <span className="item-title">Winners</span>
               <span>
-                {winnerCount === undefined ? (
-                  <Skeleton paragraph={{ rows: 0 }} />
-                ) : (
-                  winnerCount
-                )}
+                {winnerCount === undefined ? <Skeleton paragraph={{ rows: 0 }} /> : winnerCount}
               </span>
             </div>
             <div className="info-item-wrapper">
               <span className="item-title">NFTs</span>
               <span>
-                {nftCount === undefined ? (
-                  <Skeleton paragraph={{ rows: 0 }} />
-                ) : (
-                  nftCount
-                )}
+                {nftCount === undefined ? <Skeleton paragraph={{ rows: 0 }} /> : nftCount}
               </span>
             </div>
             {(auction?.items.length || 0) > 1 && (
@@ -263,10 +247,8 @@ export const AuctionView = () => {
                   {art.maxSupply === undefined ? (
                     <Skeleton paragraph={{ rows: 0 }} />
                   ) : (
-                    <span className="flex justify-center items-center text-sm">
-                      {`${(art.maxSupply || 0) - (art.supply || 0)} of ${
-                        art.maxSupply || 0
-                      } `}
+                    <span className="flex items-center justify-center text-sm">
+                      {`${(art.maxSupply || 0) - (art.supply || 0)} of ${art.maxSupply || 0} `}
                       <Tooltip
                         title="Max supply may include items from previous listings"
                         className="ml-2"
@@ -284,7 +266,42 @@ export const AuctionView = () => {
         <div className="margin-bottom-7">
           {!auction && <Skeleton paragraph={{ rows: 6 }} />}
           {auction && (
-            <AuctionCard auctionView={auction} hideDefaultAction={false} />
+            <AuctionCard
+              auctionView={auction}
+              hideDefaultAction={false}
+              artDescription={description}
+              artTitle={art.title}
+              artImage={data?.image}
+            />
+          )}
+          {auction && location && (
+            <Card
+              // bodyStyle={{ padding: 0 }}
+              bordered={false}
+              className="metaplex-margin-bottom-4 auction-card "
+              title={'Notifications'}
+            >
+              <AuctionAlertSetup
+                env={
+                  connectionConfig.env == 'devnet'
+                    ? BlockchainEnvironment.DevNet
+                    : BlockchainEnvironment.MainNetBeta
+                }
+                dappId={`${programIds().metaplex}.Holaplex`}
+                storeName={storefront.subdomain}
+                auctionAddress={auction.auction.pubkey}
+                auctionWebUrl={location}
+                isWalletConnected={wallet.connected}
+                signerCallback={async (m) => {
+                  const res = await adapter(m)!;
+                  if (res == undefined) {
+                    return new Uint8Array();
+                  }
+                  return res!;
+                }}
+                userWalletAddress={wallet ? wallet.publicKey?.toBase58() : undefined}
+              />
+            </Card>
           )}
         </div>
         {!auction?.isInstantSale && <AuctionBids auctionView={auction} />}
@@ -293,40 +310,54 @@ export const AuctionView = () => {
   );
 };
 
-export const AuctionBids = ({
-  auctionView,
-}: {
-  auctionView?: Auction | null;
-}) => {
+const CreatorItem = (props: { creator: Artist; connection: any }) => {
+  const { creator, connection } = props;
+  const [bidderTwitterHandle, setBidderTwitterHandle] = useState('');
+  useEffect(() => {
+    if (creator.address) {
+      getTwitterHandle(connection, creator.address).then((tw) => tw && setBidderTwitterHandle(tw));
+    }
+  }, []);
+
+  return (
+    <a
+      href={`https://www.holaplex.com/profiles/${creator.address}`}
+      target="_blank"
+      rel="noreferrer"
+      className="hover:text-primary"
+    >
+      <span className="info-address " key={creator.address}>
+        {bidderTwitterHandle ? '@' + bidderTwitterHandle : shortenAddress(creator.address || '')}
+      </span>
+    </a>
+  );
+};
+
+export const AuctionBids = ({ auctionView }: { auctionView?: Auction | null }) => {
   const auctionPubkey = auctionView?.auction.pubkey || '';
   const bids = useBidsForAuction(auctionPubkey);
   const connection = useConnection();
   const wallet = useWallet();
   const [cancellingBid, setCancellingBid] = useState(false);
 
-  const mint = useMint(QUOTE_MINT)
+  const mint = useMint(QUOTE_MINT);
   const { width } = useWindowDimensions();
 
   const [showHistoryModal, setShowHistoryModal] = useState<boolean>(false);
-
+  const { track } = useAnalytics();
   const activeBids = auctionView?.auction.info.bidState.bids || [];
   const winners = useWinningBidsForAuction(auctionPubkey);
-  const isWinner = some(
-    winners,
-    bid => bid.info.bidderPubkey === wallet.publicKey?.toBase58(),
-  );
-  const auctionState = auctionView
-    ? auctionView.auction.info.state
-    : AuctionState.Created;
+  const isWinner = some(winners, (bid) => bid.info.bidderPubkey === wallet.publicKey?.toBase58());
+  const auctionState = auctionView ? auctionView.auction.info.state : AuctionState.Created;
   const auctionRunning = auctionState !== AuctionState.Ended;
 
   // I don't think this is actually used
   const activeBidders = useMemo(() => {
-    return new Set(activeBids.map(b => b.key));
+    return new Set(activeBids.map((b) => b.key));
   }, [activeBids]);
 
   const bidLines = useMemo(() => {
-    return bids.map((bid, index) => {
+    return bids.map((bid) => {
       const line = <BidLine bid={bid} key={bid.pubkey} mint={mint} />;
 
       return line;
@@ -373,11 +404,25 @@ export const AuctionBids = ({
                     description:
                       'Your bid was successfully cancelled. You may rebid to enter the auction again.',
                   });
-                } catch {
+                  track('Listing Bid Cancelled', {
+                    event_category: 'Listings',
+                    auctionPubkey: auctionView.auction.pubkey,
+                    event_label: auctionRunning ? 'cancel' : 'refund',
+                    auctionRunning,
+                  });
+                } catch (e: any) {
                   notification.error({
                     message: 'Bid Cancel Error',
                     description:
                       'There was an issue cancelling your bid. Please check your transaction history and try again.',
+                  });
+                  Bugsnag.notify(e);
+
+                  track('Error Listing Bid Cancelled', {
+                    event_category: 'Listings',
+                    auctionPubkey: auctionView.auction.pubkey,
+                    event_label: auctionRunning ? 'cancel' : 'refund',
+                    auctionRunning,
                   });
                 } finally {
                   setCancellingBid(false);
@@ -393,7 +438,7 @@ export const AuctionBids = ({
           <ul role="list" className="divide-y divide-color-border">
             {bidLines}
             {/* {bids.map(bid => (
-              
+
               <BidLine bid={bid} key={bid.pubkey} mint={mint} />
             ))} */}
           </ul>
@@ -402,9 +447,7 @@ export const AuctionBids = ({
 
       {/* <div className="space-y-8 md:space-y-0">{bidLines.slice(0, 10)}</div> */}
       {bids.length > 10 && (
-        <Button onClick={() => setShowHistoryModal(true)}>
-          View full history
-        </Button>
+        <Button onClick={() => setShowHistoryModal(true)}>View full history</Button>
       )}
       <MetaplexModal
         visible={showHistoryModal}

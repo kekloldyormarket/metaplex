@@ -1,5 +1,4 @@
-import { WRAPPED_SOL_MINT } from '@oyster/common';
-import { useWallet } from '@solana/wallet-adapter-react';
+import { useWallet } from '@oyster/common';
 import { Connection } from '@solana/web3.js';
 import { Alert, Button, Col, Divider, Row, Space, Statistic } from 'antd';
 import moment from 'moment';
@@ -19,7 +18,9 @@ export const ReviewStep = (props: {
   const wallet = useWallet();
   const [isShowingModal, setIsShowingModal] = useState(false);
   const { balance } = useUserBalance(QUOTE_MINT.toString());
-  const item = props.attributes.items?.[0];
+  const attributes = props.attributes;
+  const item = attributes.items?.[0];
+  const isFixedPrice = attributes.category === AuctionCategory.InstantSale;
 
   return (
     <Space className="metaplex-fullwidth" direction="vertical">
@@ -28,22 +29,24 @@ export const ReviewStep = (props: {
       <Row justify="space-around">
         <Col span={6}>
           {item?.metadata.info && (
-            <ArtCard
-              pubkey={item.metadata.pubkey}
-              small={true}
-              hoverable={false}
-            />
+            <ArtCard pubkey={item.metadata.pubkey} small={true} hoverable={false} />
           )}
         </Col>
         <Col span={8}>
           <Statistic
             title="Copies"
-            value={
-              props.attributes.editions === undefined
-                ? 'Unique'
-                : props.attributes.editions
-            }
+            value={props.attributes.editions === undefined ? 'Unique' : props.attributes.editions}
           />
+          <Statistic
+            title={isFixedPrice ? 'Price' : 'Floor price'}
+            value={'◎' + attributes.priceFloor}
+          />
+          {/* {isFixedPrice && (
+            <Statistic
+              title={'Listing type'}
+              value={ attributes.instantSaleType}
+            />
+          )} */}
         </Col>
       </Row>
       <div>
@@ -52,9 +55,7 @@ export const ReviewStep = (props: {
           title="Start date"
           value={
             props.attributes.startSaleTS
-              ? moment
-                  .unix(props.attributes.startSaleTS)
-                  .format('dddd, MMMM Do YYYY, h:mm a')
+              ? moment.unix(props.attributes.startSaleTS).format('dddd, MMMM Do YYYY, h:mm a')
               : 'Right after successfully published'
           }
         />
@@ -62,20 +63,16 @@ export const ReviewStep = (props: {
         {props.attributes.startListTS && (
           <Statistic
             title="Listing go live date"
-            value={moment
-              .unix(props.attributes.startListTS)
-              .format('dddd, MMMM Do YYYY, h:mm a')}
+            value={moment.unix(props.attributes.startListTS).format('dddd, MMMM Do YYYY, h:mm a')}
           />
         )}
         <Divider />
         <Statistic
-          title="Sale ends"
+          title={isFixedPrice ? 'Sale ends' : 'Minimum duration'}
           value={
-            props.attributes.endTS
-              ? moment
-                  .unix(props.attributes.endTS)
-                  .format('dddd, MMMM Do YYYY, h:mm a')
-              : 'Until sold'
+            isFixedPrice
+              ? `Until sold out`
+              : `${attributes.auctionDuration} ${attributes.auctionDurationType}`
           }
         />
       </div>
@@ -115,9 +112,7 @@ export const ReviewStep = (props: {
           props.confirm();
         }}
       >
-        {props.attributes.category === AuctionCategory.InstantSale
-          ? 'List for Sale'
-          : 'Publish Auction'}
+        {isFixedPrice ? 'List for Sale' : 'Publish Auction'}
       </Button>
     </Space>
   );

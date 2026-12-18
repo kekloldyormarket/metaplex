@@ -1,4 +1,4 @@
-import { useWallet } from '@solana/wallet-adapter-react';
+import { useWallet } from '@oyster/common';
 import { AuctionView } from '../../../hooks';
 
 interface ActionButtonContentProps {
@@ -8,9 +8,7 @@ interface ActionButtonContentProps {
   canEndInstantSale: boolean;
 }
 
-export const useInstantSaleState = (
-  auctionView: AuctionView,
-): ActionButtonContentProps => {
+export const useInstantSaleState = (auctionView: AuctionView): ActionButtonContentProps => {
   const wallet = useWallet();
 
   const { isInstantSale, auctionManager, auction, myBidderPot } = auctionView;

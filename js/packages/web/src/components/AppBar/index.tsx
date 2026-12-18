@@ -1,5 +1,4 @@
-import { useStore } from '@oyster/common';
-import { useWallet } from '@solana/wallet-adapter-react';
+import { useStore, useWallet } from '@oyster/common';
 import React from 'react';
 import { Link, useResolvedPath, useMatch } from 'react-router-dom';
 import cx from 'classnames';
@@ -11,8 +10,12 @@ export const AppBar = () => {
   const { ownerAddress, storefront } = useStore();
   const logo = storefront?.theme?.logo || '';
 
-  set_QUOTE_MINT(new PublicKey(storefront.meta.mint));
-  set_QUOTE_MINT_NAME(storefront.meta.mintname);
+  if (storefront?.meta?.mint) {
+    set_QUOTE_MINT(new PublicKey(storefront.meta.mint));
+  }
+  if (storefront?.meta?.mintname) {
+    set_QUOTE_MINT_NAME(storefront.meta.mintname);
+  }
   const getMenuItem = (key: string, linkAppend?: string, title?: string) => {
     return {
       key,
@@ -22,10 +25,7 @@ export const AppBar = () => {
     };
   };
 
-  let menu = [
-    getMenuItem('listings', '?view=live'),
-    getMenuItem('creators', `/${ownerAddress}`),
-  ];
+  let menu = [getMenuItem('listings', '?view=live'), getMenuItem('creators', `/${ownerAddress}`)];
 
   if (connected) {
     menu = [...menu, getMenuItem('owned')];
@@ -60,8 +60,8 @@ export const AppBar = () => {
   };
 
   return (
-    <div className="outer-wrapper">
-      <div className="app-bar-wrapper">
+    <div className="outer-wrapper m-0 sm:mx-auto">
+      <div className="app-bar-wrapper my-6 sm:mx-8 mx-0 ">
         <div className="app-bar-left-wrapper">
           <Link
             to="/"
@@ -73,13 +73,7 @@ export const AppBar = () => {
           </Link>
           <div className="main-menu-wrapper">
             {menu.map(({ key, title, link, group }) => (
-              <MenuItem
-                to={link}
-                key={key}
-                itemKey={key}
-                group={group}
-                title={title}
-              />
+              <MenuItem to={link} key={key} itemKey={key} group={group} title={title} />
             ))}
           </div>
         </div>

@@ -1,9 +1,8 @@
-import { Stream, StreamPlayerApi } from '@cloudflare/stream-react';
 import { MetadataCategory, MetadataFile, pubkeyToString } from '@oyster/common';
 import { PublicKey } from '@solana/web3.js';
 import Loading from 'react-loading';
 import { Image } from 'antd';
-import React, { ReactElement, useCallback, useEffect, useState } from 'react';
+import React, { ReactElement } from 'react';
 import cx from 'classnames';
 import { useCachedImage, useExtendedArt } from '../../hooks';
 import { getLast } from '../../utils/utils';
@@ -22,9 +21,7 @@ const MeshArtContent = ({
   backdrop: string;
 }) => {
   const renderURL =
-    files && files.length > 0 && typeof files[0] === 'string'
-      ? files[0]
-      : animationUrl;
+    files && files.length > 0 && typeof files[0] === 'string' ? files[0] : animationUrl;
 
   const { isLoading } = useCachedImage(renderURL || '', true);
 
@@ -67,68 +64,31 @@ const VideoArtContent = ({
   files,
   uri,
   animationURL,
-  active,
 }: {
   files?: (MetadataFile | string)[];
   uri?: string;
   animationURL?: string;
   active?: boolean;
 }) => {
-  const [playerApi, setPlayerApi] = useState<StreamPlayerApi>();
-
-  const playerRef = useCallback(
-    ref => {
-      setPlayerApi(ref);
-    },
-    [setPlayerApi],
-  );
-
-  useEffect(() => {
-    if (playerApi) {
-      playerApi.currentTime = 0;
-    }
-  }, [active, playerApi]);
-
-  const likelyVideo = (files || []).filter((f, index, arr) => {
-    if (typeof f !== 'string') {
-      return false;
-    }
-
-    // TODO: filter by fileType
-    return arr.length >= 2 ? index === 1 : index === 0;
-  })?.[0] as string;
-
-  const content =
-    likelyVideo &&
-    likelyVideo.startsWith('https://watch.videodelivery.net/') ? (
-      <Stream
-        streamRef={(e: any) => playerRef(e)}
-        src={likelyVideo.replace('https://watch.videodelivery.net/', '')}
-        loop={true}
-        controls={false}
-        autoplay={true}
-        muted={true}
-      />
-    ) : (
-      <video
-        className="metaplex-video-content"
-        playsInline={true}
-        autoPlay={true}
-        muted={true}
-        controls={true}
-        controlsList="nodownload"
-        loop={true}
-        poster={uri}
-      >
-        {likelyVideo && <source src={likelyVideo} type="video/mp4" />}
-        {animationURL && <source src={maybeCDN(animationURL)} type="video/mp4" />}
-        {(
-          files?.filter(f => !!f && typeof f !== 'string') as MetadataFile[]
-        )?.map((f: MetadataFile, i) => (
+  const content = (
+    <video
+      className="metaplex-video-content"
+      playsInline={true}
+      autoPlay={true}
+      muted={true}
+      controls={true}
+      controlsList="nodownload"
+      loop={true}
+      poster={uri}
+    >
+      {animationURL && <source src={maybeCDN(animationURL)} type="video/mp4" />}
+      {(files?.filter((f) => !!f && typeof f !== 'string') as MetadataFile[])?.map(
+        (f: MetadataFile, i) => (
           <source key={i} src={f.uri} type={f.type} />
-        ))}
-      </video>
-    );
+        )
+      )}
+    </video>
+  );
 
   return <div className="metaplex-video-content">{content}</div>;
 };
@@ -149,14 +109,10 @@ const HTMLContent = ({
   backdrop: string;
 }) => {
   if (!artView) {
-    return (
-      <CachedImageContent backdrop={backdrop} uri={uri} preview={preview} />
-    );
+    return <CachedImageContent backdrop={backdrop} uri={uri} preview={preview} />;
   }
   const htmlURL =
-    files && files.length > 0 && typeof files[0] === 'string'
-      ? files[0]
-      : animationUrl;
+    files && files.length > 0 && typeof files[0] === 'string' ? files[0] : animationUrl;
   return (
     <div className="metaplex-html-content">
       <iframe
@@ -212,20 +168,13 @@ export const ArtContent = ({
 
   const squareAspect = square || animationURL !== '';
 
-  const animationUrlExt = new URLSearchParams(
-    getLast(animationURL.split('?')),
-  ).get('ext');
+  const animationUrlExt = new URLSearchParams(getLast(animationURL.split('?'))).get('ext');
 
   let content: ReactElement;
 
   if (category === 'video' || category === 'audio') {
     content = (
-      <VideoArtContent
-        files={files}
-        uri={uri}
-        animationURL={animationURL}
-        active={active}
-      />
+      <VideoArtContent files={files} uri={uri} animationURL={animationURL} active={active} />
     );
   } else if (category === 'html' || animationUrlExt === 'html') {
     content = (
@@ -240,22 +189,13 @@ export const ArtContent = ({
     );
   } else if (
     allowMeshRender &&
-    (category === 'vr' ||
-      animationUrlExt === 'glb' ||
-      animationUrlExt === 'gltf')
+    (category === 'vr' || animationUrlExt === 'glb' || animationUrlExt === 'gltf')
   ) {
     content = (
-      <MeshArtContent
-        backdrop={backdrop}
-        uri={uri}
-        animationUrl={animationURL}
-        files={files}
-      />
+      <MeshArtContent backdrop={backdrop} uri={uri} animationUrl={animationURL} files={files} />
     );
   } else {
-    content = (
-      <CachedImageContent backdrop={backdrop} uri={uri} preview={preview} />
-    );
+    content = <CachedImageContent backdrop={backdrop} uri={uri} preview={preview} />;
   }
 
   return (

@@ -1,6 +1,6 @@
 import { Keypair, TransactionInstruction } from '@solana/web3.js';
 import { WalletNotConnectedError } from '@solana/wallet-adapter-base';
-import { ParsedAccount, StringPublicKey, WalletSigner } from '@oyster/common';
+import { ParsedAccount, StringPublicKey } from '@oyster/common';
 import { getSafetyDepositBoxAddress } from '@oyster/common/dist/lib/actions/vault';
 import {
   StoreIndexer,
@@ -11,17 +11,18 @@ import {
 import { setStoreIndex } from '@oyster/common/dist/lib/models/metaplex/setStoreIndex';
 import { setAuctionCache } from '@oyster/common/dist/lib/models/metaplex/setAuctionCache';
 import BN from 'bn.js';
+import { WalletContextState } from '@solana/wallet-adapter-react';
 
 // This command caches an auction at position 0, page 0, and moves everything up
 export async function cacheAuctionIndexer(
-  wallet: WalletSigner,
+  wallet: WalletContextState,
   vault: StringPublicKey,
   auction: StringPublicKey,
   auctionManager: StringPublicKey,
   tokenMints: StringPublicKey[],
   storeIndexer: ParsedAccount<StoreIndexer>[],
   offset: number,
-  skipCache?: boolean,
+  skipCache?: boolean
 ): Promise<{
   instructions: TransactionInstruction[][];
   signers: Keypair[][];
@@ -35,13 +36,7 @@ export async function cacheAuctionIndexer(
     auctionCache,
     instructions: createAuctionCacheInstructions,
     signers: createAuctionCacheSigners,
-  } = await createAuctionCache(
-    wallet,
-    vault,
-    auction,
-    auctionManager,
-    tokenMints,
-  );
+  } = await createAuctionCache(wallet, vault, auction, auctionManager, tokenMints);
 
   let above = undefined;
   let below = undefined;
@@ -60,7 +55,7 @@ export async function cacheAuctionIndexer(
     new BN(offset),
     instructions,
     below,
-    above,
+    above
   );
 
   const { instructions: propagationInstructions, signers: propagationSigners } =
@@ -72,18 +67,14 @@ export async function cacheAuctionIndexer(
       instructions,
       ...propagationInstructions,
     ],
-    signers: [
-      ...(skipCache ? [] : createAuctionCacheSigners),
-      [],
-      ...propagationSigners,
-    ],
+    signers: [...(skipCache ? [] : createAuctionCacheSigners), [], ...propagationSigners],
   };
 }
 
 const INDEX_TRANSACTION_SIZE = 10;
 async function propagateIndex(
-  wallet: WalletSigner,
-  storeIndexer: ParsedAccount<StoreIndexer>[],
+  wallet: WalletContextState,
+  storeIndexer: ParsedAccount<StoreIndexer>[]
 ): Promise<{ instructions: TransactionInstruction[][]; signers: Keypair[][] }> {
   if (!wallet.publicKey) throw new WalletNotConnectedError();
 
@@ -97,12 +88,8 @@ async function propagateIndex(
 
   let currPage: ParsedAccount<StoreIndexer> | undefined = storeIndexer[0];
   let lastPage: ParsedAccount<StoreIndexer> | undefined = undefined;
-  while (
-    currPage &&
-    currPage.info.auctionCaches.length == MAX_INDEXED_ELEMENTS
-  ) {
-    const cacheLeavingThePage =
-      currPage.info.auctionCaches[currPage.info.auctionCaches.length - 1];
+  while (currPage && currPage.info.auctionCaches.length == MAX_INDEXED_ELEMENTS) {
+    const cacheLeavingThePage = currPage.info.auctionCaches[currPage.info.auctionCaches.length - 1];
     const nextPage: ParsedAccount<StoreIndexer> | undefined =
       storeIndexer[currPage.info.page.toNumber() + 1];
 
@@ -127,7 +114,7 @@ async function propagateIndex(
       new BN(0),
       indexInstructions,
       undefined,
-      above,
+      above
     );
 
     if (indexInstructions.length >= INDEX_TRANSACTION_SIZE) {
@@ -138,10 +125,7 @@ async function propagateIndex(
     }
   }
 
-  if (
-    indexInstructions.length < INDEX_TRANSACTION_SIZE &&
-    indexInstructions.length > 0
-  ) {
+  if (indexInstructions.length < INDEX_TRANSACTION_SIZE && indexInstructions.length > 0) {
     currSignerBatch.push(indexSigners);
     currInstrBatch.push(indexInstructions);
   }
@@ -155,11 +139,11 @@ async function propagateIndex(
 const TRANSACTION_SIZE = 10;
 
 async function createAuctionCache(
-  wallet: WalletSigner,
+  wallet: WalletContextState,
   vault: StringPublicKey,
   auction: StringPublicKey,
   auctionManager: StringPublicKey,
-  tokenMints: StringPublicKey[],
+  tokenMints: StringPublicKey[]
 ): Promise<{
   auctionCache: StringPublicKey;
   instructions: TransactionInstruction[][];
@@ -177,10 +161,7 @@ async function createAuctionCache(
   const auctionCache = await getAuctionCache(auction);
 
   for (let i = 0; i < tokenMints.length; i++) {
-    const safetyDeposit = await getSafetyDepositBoxAddress(
-      vault,
-      tokenMints[i],
-    );
+    const safetyDeposit = await getSafetyDepositBoxAddress(vault, tokenMints[i]);
 
     await setAuctionCache(
       auctionCache,
@@ -189,7 +170,7 @@ async function createAuctionCache(
       safetyDeposit,
       auctionManager,
       new BN(0),
-      cacheInstructions,
+      cacheInstructions
     );
 
     if (cacheInstructions.length >= TRANSACTION_SIZE) {
@@ -200,10 +181,7 @@ async function createAuctionCache(
     }
   }
 
-  if (
-    cacheInstructions.length < TRANSACTION_SIZE &&
-    cacheInstructions.length > 0
-  ) {
+  if (cacheInstructions.length < TRANSACTION_SIZE && cacheInstructions.length > 0) {
     currSignerBatch.push(cacheSigners);
     currInstrBatch.push(cacheInstructions);
   }

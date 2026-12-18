@@ -9,8 +9,15 @@ export const EndingPhaseAuction = (props: {
   setAttributes: (attr: AuctionState) => void;
   confirm: () => void;
 }) => {
+  const showAuctionDurationWarning =
+    props?.attributes?.auctionDuration &&
+    ((props?.attributes?.auctionDurationType === 'days' &&
+      props?.attributes?.auctionDuration > 30) ||
+      (props?.attributes?.auctionDurationType === 'hours' &&
+        props?.attributes?.auctionDuration > 730));
+
   return (
-    <Space className="metaplex-fullwidth" direction="vertical">
+    <Space className="metaplex-fullwidth" direction="vertical" size={'large'}>
       <div>
         <h2>Ending Phase</h2>
         <p>Set the terms for your auction.</p>
@@ -23,7 +30,7 @@ export const EndingPhaseAuction = (props: {
           addonAfter={
             <Select
               defaultValue={props.attributes.auctionDurationType}
-              onChange={value =>
+              onChange={(value) =>
                 props.setAttributes({
                   ...props.attributes,
                   auctionDurationType: value,
@@ -39,27 +46,30 @@ export const EndingPhaseAuction = (props: {
           type="number"
           placeholder="Set the auction duration"
           defaultValue={props.attributes.auctionDuration}
-          onChange={info =>
+          onChange={(info) =>
             props.setAttributes({
               ...props.attributes,
               auctionDuration: parseInt(info.target.value),
             })
           }
         />
+        {showAuctionDurationWarning && (
+          <div>This auction will run for over a month! Are you sure?</div>
+        )}
       </div>
 
       <div>
         <h3>Gap Time</h3>
         <p>
-          The final phase of the auction will begin when there is this much time
-          left on the countdown. Any bids placed during the final phase will
-          extend the end time by this same duration.
+          The final phase of the auction will begin when there is this much time left on the
+          countdown. Any bids placed during the final phase will extend the end time by this same
+          duration.
         </p>
         <Input
           addonAfter={
             <Select
               defaultValue={props.attributes.gapTimeType}
-              onChange={value =>
+              onChange={(value) =>
                 props.setAttributes({
                   ...props.attributes,
                   gapTimeType: value,
@@ -73,7 +83,7 @@ export const EndingPhaseAuction = (props: {
           }
           type="number"
           placeholder="Set the gap time"
-          onChange={info =>
+          onChange={(info) =>
             props.setAttributes({
               ...props.attributes,
               gapTime: parseInt(info.target.value),
@@ -85,14 +95,14 @@ export const EndingPhaseAuction = (props: {
       <label>
         <h3>Tick Size for Ending Phase</h3>
         <p>
-          In order for winners to move up in the auction, they must place a bid
-          that’s at least this percentage higher than the next highest bid.
+          In order for winners to move up in the auction, they must place a bid that’s at least this
+          percentage higher than the next highest bid.
         </p>
         <Input
           type="number"
           placeholder="Percentage"
           suffix="%"
-          onChange={info =>
+          onChange={(info) =>
             props.setAttributes({
               ...props.attributes,
               tickSizeEndingPhase: parseInt(info.target.value),
@@ -101,12 +111,7 @@ export const EndingPhaseAuction = (props: {
         />
       </label>
 
-      <Button
-        className="metaplex-fullwidth"
-        type="primary"
-        size="large"
-        onClick={props.confirm}
-      >
+      <Button className="metaplex-fullwidth" type="primary" size="large" onClick={props.confirm}>
         Continue
       </Button>
     </Space>
